@@ -1,0 +1,700 @@
+---
+openapi: 3.0.3
+info:
+  title: Medical Task Tracker API
+  version: v1
+paths:
+  "/api/v1/tags":
+    get:
+      summary: List tags
+      tags:
+      - Tags
+      responses:
+        '200':
+          description: tags found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/Tag"
+    post:
+      summary: Create tag
+      tags:
+      - Tags
+      parameters: []
+      responses:
+        '201':
+          description: tag created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Tag"
+        '422':
+          description: validation failed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - tag
+              properties:
+                tag:
+                  type: object
+                  required:
+                  - name
+                  properties:
+                    name:
+                      type: string
+                      example: urgent
+  "/api/v1/tags/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    patch:
+      summary: Update tag
+      tags:
+      - Tags
+      parameters: []
+      responses:
+        '200':
+          description: tag updated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Tag"
+        '422':
+          description: system tag cannot be updated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - tag
+              properties:
+                tag:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      example: updated
+    delete:
+      summary: Delete tag
+      tags:
+      - Tags
+      responses:
+        '204':
+          description: tag deleted
+        '422':
+          description: system tag cannot be deleted
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v1/tasks/{task_id}/occurrences/{date}":
+    parameters:
+    - name: task_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    - name: date
+      in: path
+      format: date
+      required: true
+      schema:
+        type: string
+    patch:
+      summary: Update recurring task occurrence
+      tags:
+      - Task Occurrences
+      parameters: []
+      responses:
+        '200':
+          description: occurrence updated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TaskOccurrence"
+        '404':
+          description: occurrence date not found in recurrence
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: validation failed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - pending
+                  - in_progress
+                  - done
+                  - cancelled
+                  example: done
+                cancelled:
+                  type: boolean
+                  example: false
+                title:
+                  type: string
+                  example: Detached occurrence title
+                description:
+                  type: string
+                  nullable: true
+                  example: Detached occurrence description
+                due_date:
+                  type: string
+                  format: date
+                  example: '2026-06-05'
+  "/api/v1/tasks/{task_id}/tags/{tag_id}":
+    parameters:
+    - name: task_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    - name: tag_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    post:
+      summary: Attach tag to task
+      tags:
+      - Task Tags
+      responses:
+        '201':
+          description: tag attached
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Task"
+        '404':
+          description: task or tag not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    delete:
+      summary: Detach tag from task
+      tags:
+      - Task Tags
+      responses:
+        '200':
+          description: tag detached
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Task"
+        '404':
+          description: task tag link not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v1/tasks":
+    get:
+      summary: List tasks and recurring occurrences
+      tags:
+      - Tasks
+      parameters:
+      - name: due_date
+        in: query
+        format: date
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        format: date
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        format: date
+        required: false
+        schema:
+          type: string
+      - name: statuses[]
+        in: query
+        required: false
+        items:
+          type: string
+          enum:
+          - pending
+          - in_progress
+          - done
+          - cancelled
+        collectionFormat: multi
+        schema:
+          type: array
+      responses:
+        '200':
+          description: tasks and occurrences found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  oneOf:
+                  - "$ref": "#/components/schemas/Task"
+                  - "$ref": "#/components/schemas/TaskOccurrence"
+        '422':
+          description: invalid date filter
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    post:
+      summary: Create task
+      tags:
+      - Tasks
+      parameters: []
+      responses:
+        '201':
+          description: task created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Task"
+        '422':
+          description: validation failed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/TaskCreateRequest"
+  "/api/v1/tasks/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: Show task
+      tags:
+      - Tasks
+      responses:
+        '200':
+          description: task found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Task"
+        '404':
+          description: task not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    patch:
+      summary: Update task
+      tags:
+      - Tasks
+      parameters: []
+      responses:
+        '200':
+          description: task updated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Task"
+        '422':
+          description: validation failed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/TaskUpdateRequest"
+    delete:
+      summary: Delete task
+      tags:
+      - Tasks
+      responses:
+        '204':
+          description: task deleted
+        '404':
+          description: task not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/up":
+    get:
+      summary: Application health status
+      tags:
+      - Health
+      responses:
+        '200':
+          description: application is healthy
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          - details
+          properties:
+            code:
+              type: string
+              example: unprocessable_entity
+            message:
+              type: string
+              example: Validation failed
+            details:
+              type: object
+              additionalProperties: true
+              example:
+                title:
+                - Title can't be blank
+    Tag:
+      type: object
+      required:
+      - id
+      - name
+      - system
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: операции
+        system:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    RecurrenceRule:
+      type: object
+      required:
+      - id
+      - kind
+      - interval
+      - starts_on
+      properties:
+        id:
+          type: integer
+          example: 1
+        kind:
+          type: string
+          enum:
+          - daily
+          - monthly_day
+          - specific_dates
+          - day_parity
+          example: daily
+        interval:
+          type: integer
+          minimum: 1
+          example: 1
+        month_day:
+          type: integer
+          minimum: 1
+          maximum: 31
+          nullable: true
+          example: 15
+        parity:
+          type: string
+          enum:
+          - even
+          - odd
+          nullable: true
+          example: even
+        specific_dates:
+          type: array
+          items:
+            type: string
+            format: date
+          example:
+          - '2026-06-03'
+          - '2026-06-10'
+        starts_on:
+          type: string
+          format: date
+          example: '2026-06-01'
+        ends_on:
+          type: string
+          format: date
+          nullable: true
+          example: '2026-12-31'
+    Task:
+      type: object
+      required:
+      - id
+      - type
+      - title
+      - due_date
+      - status
+      - recurring
+      - tags
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: integer
+          example: 1
+        type:
+          type: string
+          example: task
+        title:
+          type: string
+          example: Check patient status
+        description:
+          type: string
+          nullable: true
+          example: Review medical records
+        due_date:
+          type: string
+          format: date
+          example: '2026-06-02'
+        status:
+          type: string
+          enum:
+          - pending
+          - in_progress
+          - done
+          - cancelled
+          example: pending
+        recurring:
+          type: boolean
+          example: false
+        recurrence_rule:
+          nullable: true
+          oneOf:
+          - "$ref": "#/components/schemas/RecurrenceRule"
+        tags:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Tag"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TaskOccurrence:
+      type: object
+      required:
+      - type
+      - task_id
+      - occurrence_date
+      - title
+      - due_date
+      - status
+      - detached
+      - cancelled
+      - persisted
+      - tags
+      properties:
+        id:
+          type: integer
+          nullable: true
+          example: 10
+        type:
+          type: string
+          example: task_occurrence
+        task_id:
+          type: integer
+          example: 1
+        occurrence_date:
+          type: string
+          format: date
+          example: '2026-06-02'
+        title:
+          type: string
+          example: Check patient status
+        description:
+          type: string
+          nullable: true
+          example: Review medical records
+        due_date:
+          type: string
+          format: date
+          example: '2026-06-02'
+        status:
+          type: string
+          enum:
+          - pending
+          - in_progress
+          - done
+          - cancelled
+          example: done
+        detached:
+          type: boolean
+          example: false
+        cancelled:
+          type: boolean
+          example: false
+        persisted:
+          type: boolean
+          example: true
+        tags:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Tag"
+    TaskCreateRequest:
+      type: object
+      required:
+      - task
+      properties:
+        task:
+          type: object
+          required:
+          - title
+          - due_date
+          properties:
+            title:
+              type: string
+              example: Check patient status
+            description:
+              type: string
+              nullable: true
+              example: Review medical records
+            due_date:
+              type: string
+              format: date
+              example: '2026-06-02'
+            status:
+              type: string
+              enum:
+              - pending
+              - in_progress
+              - done
+              - cancelled
+              example: pending
+            tag_ids:
+              type: array
+              items:
+                type: integer
+              example:
+              - 1
+              - 2
+            recurrence_rule:
+              type: object
+              nullable: true
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - daily
+                  - monthly_day
+                  - specific_dates
+                  - day_parity
+                  example: daily
+                interval:
+                  type: integer
+                  minimum: 1
+                  example: 1
+                month_day:
+                  type: integer
+                  minimum: 1
+                  maximum: 31
+                  nullable: true
+                  example: 15
+                parity:
+                  type: string
+                  enum:
+                  - even
+                  - odd
+                  nullable: true
+                  example: even
+                specific_dates:
+                  type: array
+                  items:
+                    type: string
+                    format: date
+                  example:
+                  - '2026-06-03'
+                  - '2026-06-10'
+                starts_on:
+                  type: string
+                  format: date
+                  example: '2026-06-01'
+                ends_on:
+                  type: string
+                  format: date
+                  nullable: true
+                  example: '2026-12-31'
+    TaskUpdateRequest:
+      type: object
+      required:
+      - task
+      properties:
+        task:
+          type: object
+          properties:
+            title:
+              type: string
+              example: Updated title
+            description:
+              type: string
+              nullable: true
+              example: Updated description
+            due_date:
+              type: string
+              format: date
+              example: '2026-06-03'
+            status:
+              type: string
+              enum:
+              - pending
+              - in_progress
+              - done
+              - cancelled
+              example: done
+            tag_ids:
+              type: array
+              items:
+                type: integer
+              example:
+              - 1
+              - 2
+servers:
+- url: http://localhost:3000
+  description: Local development server
